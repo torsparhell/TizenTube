@@ -16,6 +16,7 @@ const defaultConfig = {
   videoSpeed: 1,
   preferredVideoQuality: 'highest',
   enableEnglishSubtitles: true,
+  torSync: 'off',
   enableDeArrow: true,
   enableDeArrowThumbnails: false,
   focusContainerColor: '#0f0f0f',
@@ -42,7 +43,7 @@ const defaultConfig = {
   enablePatchingVideoPlayer: true,
   enableMPButton: true,
   enableSwapMPWithPIP: false,
-  enablePreviews: true,
+  enablePreviews: false,
   enableHideWatchedVideos: false,
   hideWatchedVideosThreshold: 80,
   hideWatchedVideosPages: [],
@@ -87,6 +88,17 @@ try {
 if (!localConfig.torDefaultsApplied) {
   localConfig.preferredVideoQuality = 'highest';
   localConfig.torDefaultsApplied = true;
+  try {
+    window.localStorage[CONFIG_KEY] = JSON.stringify(localConfig);
+  } catch (err) {
+    console.warn('Config write failed:', err);
+  }
+}
+
+// Tor: previews with sound on the home screen are off. Turn off once for TVs with saved settings.
+if (!localConfig.torPreviewsOff) {
+  localConfig.enablePreviews = false;
+  localConfig.torPreviewsOff = true;
   try {
     window.localStorage[CONFIG_KEY] = JSON.stringify(localConfig);
   } catch (err) {

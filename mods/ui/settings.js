@@ -88,6 +88,22 @@ export default function modernUI(update, parameters) {
             })
         },
         {
+            name: 'Synk med annen TV',
+            icon: 'SETTINGS',
+            value: null,
+            menuId: 'tor-sync',
+            menuHeader: {
+                title: 'Synk med annen TV',
+                subtitle: 'Velg Leder på én TV og Følg på den andre'
+            },
+            options: [
+                ['Av', 'off'],
+                ['Leder (denne styrer)', 'leader'],
+                ['Følg The Frame', '192.168.68.59'],
+                ['Følg QN85A', '192.168.68.58']
+            ].map(([name, value]) => ({ name, key: 'torSync', value }))
+        },
+        {
             name: t('settings.options.adBlock'),
             icon: 'DOLLAR_SIGN',
             value: 'enableAdBlock'
