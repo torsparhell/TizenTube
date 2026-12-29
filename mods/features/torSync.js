@@ -3,13 +3,12 @@ import { configRead } from "../config.js";
 import resolveCommand from "../resolveCommand.js";
 import { showToast } from "../ui/ytUI.js";
 import { decide } from "./torSyncLogic.js";
+import { connect } from "./torSyncLink.js";
 
 const RELAY = 'https://oqdjxiokzjepznvhbvkn.supabase.co/functions/v1/tv-synk';
 let openedAt = 0;
 let seekedAt = 0;
 let changedRate = false;
-let failures = 0;
-let warned = false;
 
 function own() {
     const player = document.querySelector('.html5-video-player');
@@ -23,6 +22,7 @@ function follow(leader, delayMs) {
     const me = own();
     const action = decide(leader, me, delayMs);
     if (action.type === 'open') {
+        if (!/^[\w-]{11}$/.test(action.videoId)) return;
         if (Date.now() - openedAt < 8000) return;
         openedAt = Date.now();
         resolveCommand({ watchEndpoint: { videoId: action.videoId } });
@@ -40,38 +40,62 @@ function follow(leader, delayMs) {
     }
 }
 
-async function tick() {
-    const mode = configRead('torSync');
-    // Ask less often when nothing is playing, to spare the Supabase quota.
-    let wait = 4000;
-    if (mode && mode !== 'off') {
-        try {
-            if (mode === 'leader') {
-                const me = own();
-                if (me.videoId && me.video) {
-                    if (!me.video.paused) wait = 1000;
-                    const sent = await fetch(`${RELAY}?v=${me.videoId}&t=${me.time}&p=${me.video.paused ? 1 : 0}&n=${Date.now()}`);
-                    if (!sent.ok) throw new Error(`feil ${sent.status}`);
-                }
-            } else {
-                const started = Date.now();
-                const reply = await fetch(`${RELAY}?n=${started}`);
-                const leader = await reply.json();
-                if (leader.error) throw new Error(leader.error);
-                follow(leader, (Date.now() - started) / 2);
-                if (leader.videoId && leader.age < 5000 && !leader.paused) wait = 1000;
-            }
-            failures = 0;
-            warned = false;
-        } catch (e) {
-            console.warn('[TorSync]', e);
-            if (++failures >= 5 && !warned) {
-                warned = true;
-                showToast('Synk', `Får ikke kontakt: ${e.message}`);
-            }
+const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+const mode = () => configRead('torSync') || 'off';
+const roleOf = (value) => value === 'off' ? null : value === 'leader' ? 'leader' : 'follower';
+
+// Runs until the connection drops or the setting is changed. Costs no relay calls.
+async function run(link, startMode) {
+    let heardAt = Date.now();
+    let closed = false;
+    link.channel.onclose = () => { closed = true; };
+    link.channel.onmessage = (e) => {
+        heardAt = Date.now();
+        const message = JSON.parse(e.data);
+        if (roleOf(startMode) === 'follower' && message.videoId) follow(Object.assign({ age: 0 }, message), 0);
+    };
+    while (!closed && mode() === startMode && Date.now() - heardAt < 10000) {
+        const me = roleOf(startMode) === 'leader' ? own() : {};
+        if (link.channel.readyState === 'open') {
+            link.channel.send(JSON.stringify(me.videoId && me.video
+                ? { videoId: me.videoId, time: me.video.currentTime, paused: me.video.paused } : {}));
         }
+        await sleep(500);
     }
-    setTimeout(tick, wait);
+    link.close();
+    const video = document.querySelector('video');
+    if (changedRate && video) { video.playbackRate = 1; changedRate = false; }
 }
 
-tick();
+async function main() {
+    let givenUpFor = null; // stop asking the relay until the setting is changed or the app restarts
+    let failures = 0;
+    for (;;) {
+        const current = mode();
+        if (current === 'off' || current === givenUpFor) {
+            if (current === 'off') givenUpFor = null;
+            await sleep(1000);
+            continue;
+        }
+        givenUpFor = null;
+        try {
+            const link = await connect(roleOf(current), RELAY, () => mode() === current);
+            if (link) {
+                failures = 0;
+                showToast('Synk', 'Koblet til den andre TVen');
+                await run(link, current);
+                if (mode() === current) showToast('Synk', 'Mistet den andre TVen, prøver igjen');
+            } else if (mode() === current) {
+                givenUpFor = current;
+                showToast('Synk', 'Fant ikke den andre TVen. Slå synk av og på for å prøve igjen');
+            }
+        } catch (e) {
+            console.warn('[TorSync]', e);
+            showToast('Synk', e.message);
+            if (++failures >= 3) { givenUpFor = current; failures = 0; }
+        }
+        await sleep(3000);
+    }
+}
+
+main();
