@@ -389,7 +389,7 @@ export default function modernUI(update, parameters) {
                         subtitle: t('settings.options.videoPlayer.options.preferredVideoQuality.subtitle')
                     },
                     options:
-                        ['Highest', 'Auto', '2160p', '1440p', '1080p', '720p', '480p', '360p', '240p', '144p'].map((quality) => {
+                        ['Auto', '2160p', '1440p', '1080p', '720p', '480p', '360p', '240p', '144p'].map((quality) => {
                             return {
                                 name: quality === 'Auto' ? t('settings.options.videoPlayer.options.qualityAuto') : quality,
                                 key: 'preferredVideoQuality',

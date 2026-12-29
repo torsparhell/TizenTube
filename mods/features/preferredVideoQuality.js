@@ -90,12 +90,6 @@ class PreferredQualityHandler {
         if (!availableQualities?.length) return 'highres';
 
         const getQualityValue = (label) => parseInt(label, 10) || 0;
-        if (preference === 'highest') {
-            const best = availableQualities
-                .filter(q => q.quality !== 'auto')
-                .sort((a, b) => getQualityValue(b.qualityLabel) - getQualityValue(a.qualityLabel))[0];
-            return best ? best.quality : 'highres';
-        }
         const targetValue = getQualityValue(preference);
 
         const match = availableQualities.find(q => getQualityValue(q.qualityLabel) === targetValue);
