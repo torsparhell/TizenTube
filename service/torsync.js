@@ -2,7 +2,7 @@
 // the follower's service fetches that over the LAN.
 const http = require('http');
 
-export default function torSync(app, port) {
+module.exports = function torSync(app, port) {
     let state = null;
     let receivedAt = 0;
 
