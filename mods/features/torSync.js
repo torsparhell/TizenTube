@@ -42,11 +42,14 @@ function follow(leader, delayMs) {
 
 async function tick() {
     const mode = configRead('torSync');
+    // Ask less often when nothing is playing, to spare the Supabase quota.
+    let wait = 4000;
     if (mode && mode !== 'off') {
         try {
             if (mode === 'leader') {
                 const me = own();
                 if (me.videoId && me.video) {
+                    if (!me.video.paused) wait = 1000;
                     const sent = await fetch(`${RELAY}?v=${me.videoId}&t=${me.time}&p=${me.video.paused ? 1 : 0}&n=${Date.now()}`);
                     if (!sent.ok) throw new Error(`feil ${sent.status}`);
                 }
@@ -56,6 +59,7 @@ async function tick() {
                 const leader = await reply.json();
                 if (leader.error) throw new Error(leader.error);
                 follow(leader, (Date.now() - started) / 2);
+                if (leader.videoId && leader.age < 5000 && !leader.paused) wait = 1000;
             }
             failures = 0;
             warned = false;
@@ -67,7 +71,7 @@ async function tick() {
             }
         }
     }
-    setTimeout(tick, 1000);
+    setTimeout(tick, wait);
 }
 
 tick();
