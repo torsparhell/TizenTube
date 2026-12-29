@@ -14,7 +14,8 @@ const defaultConfig = {
   enableSponsorBlockFiller: false,
   enableSponsorBlockHighlight: true,
   videoSpeed: 1,
-  preferredVideoQuality: 'auto',
+  preferredVideoQuality: 'highest',
+  enableEnglishSubtitles: true,
   enableDeArrow: true,
   enableDeArrowThumbnails: false,
   focusContainerColor: '#0f0f0f',
@@ -82,9 +83,10 @@ try {
   localConfig = defaultConfig;
 }
 
-// Tor: crash test - undo the forced 'highest' quality that v1.16.0 saved on the TV.
-if (localConfig.preferredVideoQuality === 'highest') {
-  localConfig.preferredVideoQuality = 'auto';
+// Tor: settings saved before 'highest' existed still say 'auto'. Move them over once.
+if (!localConfig.torDefaultsApplied) {
+  localConfig.preferredVideoQuality = 'highest';
+  localConfig.torDefaultsApplied = true;
   try {
     window.localStorage[CONFIG_KEY] = JSON.stringify(localConfig);
   } catch (err) {
