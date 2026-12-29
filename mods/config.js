@@ -14,7 +14,8 @@ const defaultConfig = {
   enableSponsorBlockFiller: false,
   enableSponsorBlockHighlight: true,
   videoSpeed: 1,
-  preferredVideoQuality: 'auto',
+  preferredVideoQuality: 'highest',
+  enableEnglishSubtitles: true,
   enableDeArrow: true,
   enableDeArrowThumbnails: false,
   focusContainerColor: '#0f0f0f',
@@ -80,6 +81,17 @@ try {
 } catch (err) {
   console.warn('Config read failed:', err);
   localConfig = defaultConfig;
+}
+
+// Tor: settings saved before 'highest' existed still say 'auto'. Move them over once.
+if (!localConfig.torDefaultsApplied) {
+  localConfig.preferredVideoQuality = 'highest';
+  localConfig.torDefaultsApplied = true;
+  try {
+    window.localStorage[CONFIG_KEY] = JSON.stringify(localConfig);
+  } catch (err) {
+    console.warn('Config write failed:', err);
+  }
 }
 
 export function configRead(key) {
