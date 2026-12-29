@@ -82,6 +82,16 @@ try {
   localConfig = defaultConfig;
 }
 
+// Tor: crash test - undo the forced 'highest' quality that v1.16.0 saved on the TV.
+if (localConfig.preferredVideoQuality === 'highest') {
+  localConfig.preferredVideoQuality = 'auto';
+  try {
+    window.localStorage[CONFIG_KEY] = JSON.stringify(localConfig);
+  } catch (err) {
+    console.warn('Config write failed:', err);
+  }
+}
+
 export function configRead(key) {
   if (localConfig[key] === undefined) {
     console.warn('Populating key', key, 'with default value', defaultConfig[key]);
