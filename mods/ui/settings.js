@@ -99,8 +99,7 @@ export default function modernUI(update, parameters) {
             options: [
                 ['Av', 'off'],
                 ['Leder (denne styrer)', 'leader'],
-                ['Følg The Frame', '192.168.68.59'],
-                ['Følg QN85A', '192.168.68.58']
+                ['Følg lederen', 'follow']
             ].map(([name, value]) => ({ name, key: 'torSync', value }))
         },
         {

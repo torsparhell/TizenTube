@@ -8651,7 +8651,7 @@ var ejs = ejs$1;
 var os = require$$2$2;
 var util$2 = require$$0$4;
 var events = require$$1$1;
-var http$4 = require$$7$1;
+var http$3 = require$$7$1;
 var URL$1 = require$$8;
 var xml2js = xml2js$1;
 var cors$1 = libExports;
@@ -8954,7 +8954,7 @@ var DIALClient = function DIALClient(options) {
     this.ssdpPeer.close();
   };
   var getDialDevice = function getDialDevice(deviceDescriptionUrl, callback) {
-    http$4.get(deviceDescriptionUrl, function (res) {
+    http$3.get(deviceDescriptionUrl, function (res) {
       var applicationUrl = res.headers["application-url"];
       if (res.statusCode == 200 && applicationUrl) {
         if (applicationUrl.lastIndexOf("/") == applicationUrl.length - 1) {
@@ -9040,7 +9040,7 @@ DialDevice.prototype.getAppInfoXml = function (appName, callback) {
     callback && callback(null, err);
     return;
   }
-  http$4.get(appUrl, function (res) {
+  http$3.get(appUrl, function (res) {
     if (res.statusCode == 200) {
       var appInfoXml = "";
       res.setEncoding('utf8');
@@ -9106,7 +9106,7 @@ DialDevice.prototype.launchApp = function (appName, launchData, contentType, cal
       'CONTENT-LENGTH': contentLength
     }
   };
-  var req = http$4.request(options, function (res) {
+  var req = http$3.request(options, function (res) {
     var launchRes = "";
     res.setEncoding('utf8');
     res.on('data', function (chunk) {
@@ -9141,7 +9141,7 @@ DialDevice.prototype.stopApp = function (appName, pid, callback) {
     path: stopUrl.path,
     method: 'DELETE'
   };
-  var req = http$4.request(options, function (res) {
+  var req = http$3.request(options, function (res) {
     callback && callback(res.statusCode);
   }).on('error', function (err) {
     callback && callback(null, err);
@@ -38647,7 +38647,7 @@ function decode_param(val) {
  * @private
  */
 
-var http$3 = require$$7$1;
+var http$2 = require$$7$1;
 
 /**
  * Module exports.
@@ -38662,7 +38662,7 @@ var methods$2 = getCurrentNodeMethods() || getBasicNodeMethods();
  */
 
 function getCurrentNodeMethods() {
-  return http$3.METHODS && http$3.METHODS.map(function lowerCaseMethod(method) {
+  return http$2.METHODS && http$2.METHODS.map(function lowerCaseMethod(method) {
     return method.toLowerCase();
   });
 }
@@ -47660,7 +47660,7 @@ var accepts = accepts$1;
 var deprecate$1 = depd_1('express');
 var isIP = require$$4$2.isIP;
 var typeis = typeIsExports;
-var http$2 = require$$7$1;
+var http$1 = require$$7$1;
 var fresh = fresh_1;
 var parseRange = rangeParser_1;
 var parse$2 = parseurlExports;
@@ -47671,7 +47671,7 @@ var proxyaddr = proxyAddrExports;
  * @public
  */
 
-var req = Object.create(http$2.IncomingMessage.prototype);
+var req = Object.create(http$1.IncomingMessage.prototype);
 
 /**
  * Module exports.
@@ -48429,7 +48429,7 @@ var createError = httpErrorsExports;
 var deprecate = depd_1('express');
 var encodeUrl = encodeurl;
 var escapeHtml = escapeHtml_1;
-var http$1 = require$$7$1;
+var http = require$$7$1;
 var isAbsolute = utils.isAbsolute;
 var onFinished = onFinishedExports;
 var path = require$$1$3;
@@ -48451,7 +48451,7 @@ var vary = varyExports;
  * @public
  */
 
-var res = Object.create(http$1.ServerResponse.prototype);
+var res = Object.create(http.ServerResponse.prototype);
 
 /**
  * Module exports.
@@ -50376,77 +50376,10 @@ var esmBrowser = /*#__PURE__*/Object.freeze({
 
 var require$$3 = /*@__PURE__*/getAugmentedNamespace(esmBrowser);
 
-// Tor: sync between two TVs. The leader's page reports to its own service,
-// the follower's service fetches that over the LAN.
-var http = require$$7$1;
-var torsync = function torSync(app, port) {
-  var state = null;
-  var receivedAt = 0;
-  app.get('/tor/put', function (req, res) {
-    state = {
-      videoId: String(req.query.v || ''),
-      time: Number(req.query.t) || 0,
-      paused: req.query.p === '1'
-    };
-    receivedAt = Date.now();
-    res.json({
-      ok: true
-    });
-  });
-
-  // age is measured on the leader's own clock, so the TV clocks need not agree.
-  app.get('/tor/state', function (req, res) {
-    res.json(state ? Object.assign({
-      age: Date.now() - receivedAt
-    }, state) : {});
-  });
-  app.get('/tor/follow', function (req, res) {
-    var leader = String(req.query.leader || '');
-    if (!/^192\.168\.\d{1,3}\.\d{1,3}$|^127\.0\.0\.1$/.test(leader)) return res.status(400).json({});
-    var done = false;
-    var reply = function reply(body) {
-      if (done) return;
-      done = true;
-      res.json(body);
-    };
-    var request = http.get({
-      host: leader,
-      port: Number(req.query.port) || port,
-      path: '/tor/state'
-    }, function (r) {
-      var data = '';
-      r.on('data', function (chunk) {
-        data += chunk;
-      });
-      r.on('end', function () {
-        try {
-          reply(JSON.parse(data));
-        } catch (e) {
-          reply({
-            error: 'bad reply'
-          });
-        }
-      });
-    });
-    request.on('error', function () {
-      return reply({
-        error: 'no contact'
-      });
-    });
-    request.setTimeout(2000, function () {
-      request.abort();
-      reply({
-        error: 'timeout'
-      });
-    });
-  });
-};
-
 var dial = peerDial;
 var express = express$1;
 var cors = libExports;
 var uuid = require$$3;
-var torSync = torsync;
 var app = express();
 var corsOptions = {
   origin: '*',
@@ -50539,7 +50472,6 @@ setInterval(function () {
     }
   });
 }, 5000);
-torSync(app, PORT);
 app.listen(PORT, function () {
   dialServer.start();
 });

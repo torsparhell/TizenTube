@@ -4,7 +4,7 @@ import resolveCommand from "../resolveCommand.js";
 import { showToast } from "../ui/ytUI.js";
 import { decide } from "./torSyncLogic.js";
 
-const SERVICE = 'http://localhost:8085/tor';
+const RELAY = 'https://oqdjxiokzjepznvhbvkn.supabase.co/functions/v1/tv-synk';
 let openedAt = 0;
 let seekedAt = 0;
 let changedRate = false;
@@ -47,11 +47,12 @@ async function tick() {
             if (mode === 'leader') {
                 const me = own();
                 if (me.videoId && me.video) {
-                    await fetch(`${SERVICE}/put?v=${me.videoId}&t=${me.time}&p=${me.video.paused ? 1 : 0}&n=${Date.now()}`);
+                    const sent = await fetch(`${RELAY}?v=${me.videoId}&t=${me.time}&p=${me.video.paused ? 1 : 0}&n=${Date.now()}`);
+                    if (!sent.ok) throw new Error(`feil ${sent.status}`);
                 }
             } else {
                 const started = Date.now();
-                const reply = await fetch(`${SERVICE}/follow?leader=${mode}&n=${started}`);
+                const reply = await fetch(`${RELAY}?n=${started}`);
                 const leader = await reply.json();
                 if (leader.error) throw new Error(leader.error);
                 follow(leader, (Date.now() - started) / 2);

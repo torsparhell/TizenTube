@@ -2,7 +2,6 @@ const dial = require("@patrickkfkan/peer-dial");
 const express = require('express');
 const cors = require('cors');
 const uuid = require('uuid');
-const torSync = require('./torsync.js');
 const app = express();
 
 const corsOptions = {
@@ -113,8 +112,6 @@ setInterval(() => {
         }
     });
 }, 5000);
-
-torSync(app, PORT);
 
 app.listen(PORT, () => {
     dialServer.start();
