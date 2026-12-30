@@ -8,7 +8,9 @@ const HJEMME = /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)\d{1,3}(\.\d{1,3}){1
 function send(ip, path, kode, body, timeout, done) {
     let svart = false;
     const ferdig = (status, tekst) => { if (!svart) { svart = true; done(status, tekst); } };
-    const data = Buffer.from(body || '{}', 'utf8');
+    // Noen TV-er har Node 4.4, der Buffer.from(tekst) kaster og river med seg hele tjenesten.
+    // eslint-disable-next-line node/no-deprecated-api
+    const data = new Buffer(body || '{}', 'utf8');
     const headers = { 'content-type': 'application/json', 'content-length': data.length, 'x-lokalki': '1' };
     if (kode) headers['x-lokalki-kode'] = kode;
     const req = http.request({ host: ip, port: PORT, path, method: 'POST', headers }, (res) => {
@@ -57,12 +59,16 @@ module.exports = function torPc(app) {
         const biter = [];
         let lengde = 0;
         req.on('data', (b) => { lengde += b.length; if (lengde > 200000) req.destroy(); else biter.push(b); });
-        req.on('end', () => {
+        const svar = () => {
             if (hva === 'finn') return finn((pc) => res.json(pc || {}));
             const ip = String(req.query.ip || '');
             if ((hva !== 'retting' && hva !== 'slipp') || !HJEMME.test(ip)) return res.status(404).end();
             send(ip, '/tv/' + hva, String(req.query.kode || ''), Buffer.concat(biter).toString('utf8'), 240000,
-                (status, tekst) => res.status(status || 502).type('application/json').send(tekst || '{}'));
+                (status, tekst) => res.status(status || 504).type('application/json').send(tekst || '{}'));
+        };
+        // En feil her skal gi et svar, aldri stoppe tjenesten.
+        req.on('end', () => {
+            try { svar(); } catch (e) { console.log(e); res.status(500).end(); }
         });
     });
 };

@@ -50394,7 +50394,9 @@ function requireTorPc() {
         done(status, tekst);
       }
     };
-    var data = Buffer.from(body || '{}', 'utf8');
+    // Noen TV-er har Node 4.4, der Buffer.from(tekst) kaster og river med seg hele tjenesten.
+    // eslint-disable-next-line node/no-deprecated-api
+    var data = new Buffer(body || '{}', 'utf8');
     var headers = {
       'content-type': 'application/json',
       'content-length': data.length,
@@ -50475,15 +50477,24 @@ function requireTorPc() {
         lengde += b.length;
         if (lengde > 200000) req.destroy();else biter.push(b);
       });
-      req.on('end', function () {
+      var svar = function svar() {
         if (hva === 'finn') return finn(function (pc) {
           return res.json(pc || {});
         });
         var ip = String(req.query.ip || '');
         if (hva !== 'retting' && hva !== 'slipp' || !HJEMME.test(ip)) return res.status(404).end();
         send(ip, '/tv/' + hva, String(req.query.kode || ''), Buffer.concat(biter).toString('utf8'), 240000, function (status, tekst) {
-          return res.status(status || 502).type('application/json').send(tekst || '{}');
+          return res.status(status || 504).type('application/json').send(tekst || '{}');
         });
+      };
+      // En feil her skal gi et svar, aldri stoppe tjenesten.
+      req.on('end', function () {
+        try {
+          svar();
+        } catch (e) {
+          console.log(e);
+          res.status(500).end();
+        }
       });
     });
   };

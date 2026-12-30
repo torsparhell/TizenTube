@@ -6,7 +6,7 @@ import { showToast } from "../ui/ytUI.js";
 export const VERSJON = version.replace(/\.0$/, '');
 
 export const KODER = {
-    1: 'TV-tjenesten svarer ikke',
+    1: 'TV-tjenesten svarer ikke. Slå TVen helt av og på',
     2: 'Fant ikke PC-en. Kjør «Koble til TV» på den',
     3: 'PC-en svarer ikke',
     4: 'PC-en avviste koden. Kjør «Koble til TV» på den',

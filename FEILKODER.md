@@ -4,7 +4,7 @@ TVen viser alltid versjon og kode sammen, for eksempel «TV 1.21 · feil 4». Ve
 
 | Kode | Betyr |
 |---|---|
-| 1 | TV-tjenesten svarer ikke (tjenesten på selve TVen) |
+| 1 | TV-tjenesten svarer ikke. Slå TVen helt av og på (tjenesten på selve TVen) |
 | 2 | Fant ikke PC-en («Koble til TV» er ikke kjørt eller vinduet er lukket) |
 | 3 | PC-en svarer ikke (av, sover eller ny adresse) |
 | 4 | PC-en avviste koden |

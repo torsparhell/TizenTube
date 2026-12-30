@@ -74,11 +74,11 @@ async function correct(body) {
     let pc = savedPc() || await findPc();
     if (!pc) throw TorFeil(2);
     let reply = await call(address('retting', pc), body);
-    if (reply.status === 502 || reply.status === 403) { // PC-en har fått ny adresse eller kode
+    if (reply.status === 504 || reply.status === 403) { // PC-en har fått ny adresse eller kode
         pc = await findPc() || pc;
         reply = await call(address('retting', pc), body);
     }
-    if (!reply.ok) throw TorFeil(reply.status === 502 ? 3 : reply.status === 403 ? 4 : 5);
+    if (!reply.ok) throw TorFeil(reply.status === 504 ? 3 : reply.status === 403 ? 4 : 5);
     used = pc;
     try { return parseJson((await reply.json()).tekst || ''); } catch (e) { throw TorFeil(6); }
 }
