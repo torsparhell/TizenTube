@@ -1,7 +1,6 @@
 // Tor: ett tall sier både utgave og feil: utgaven uten punktum, så feilnummeret.
 // «Feil 1224» = TV 1.22, feil 4. Ingen liste å holde ved like; øk midterste tall ved hver utgave.
 import { version } from "../../package.json";
-import { showToast } from "../ui/ytUI.js";
 
 export const VERSJON = version.replace(/\.0$/, '');
 
@@ -30,9 +29,26 @@ export function sisteFeil() {
     try { return JSON.parse(localStorage.getItem('torFeil')); } catch (e) { return null; }
 }
 
+// Egen boks: YouTubes egen melding forsvinner for fort, og tiden der kan ikke styres
+const VISES_MS = 12000;
+let boks = null, skjul = null;
+function vis(overskrift, tekst) {
+    if (!boks) {
+        boks = document.createElement('div');
+        boks.style.cssText = 'position:fixed;top:6vh;right:5vw;max-width:36vw;z-index:2147483647;background:rgba(15,15,15,.95);color:#fff;border-radius:1vw;padding:1.2vw 1.6vw;font:1.5vw/1.35 Roboto,sans-serif;pointer-events:none';
+        boks.appendChild(document.createElement('div')).style.cssText = 'font-size:2.2vw;font-weight:700;margin-bottom:.4vw';
+        boks.appendChild(document.createElement('div'));
+    }
+    boks.firstChild.textContent = overskrift;
+    boks.lastChild.textContent = tekst;
+    document.body.appendChild(boks);
+    clearTimeout(skjul);
+    skjul = setTimeout(() => boks.remove(), VISES_MS);
+}
+
 export function meld(tittel, kode) {
     if (!KODER[kode]) kode = 19;
     const nummer = version.split('.').slice(0, 2).join('') + kode;
     try { localStorage.setItem('torFeil', JSON.stringify({ kode, nummer, versjon: VERSJON, tid: Date.now() })); } catch (e) { /* husker den ikke */ }
-    showToast(`Feil ${nummer}`, `${tittel}: ${KODER[kode]}`);
+    vis(`Feil ${nummer}`, `${tittel}: ${KODER[kode]}`);
 }
