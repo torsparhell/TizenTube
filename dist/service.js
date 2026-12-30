@@ -50376,6 +50376,120 @@ var esmBrowser = /*#__PURE__*/Object.freeze({
 
 var require$$3 = /*@__PURE__*/getAugmentedNamespace(esmBrowser);
 
+var torPc;
+var hasRequiredTorPc;
+function requireTorPc() {
+  if (hasRequiredTorPc) return torPc;
+  hasRequiredTorPc = 1;
+  // Tor: veien fra TV-appen til Lokal KI på PC-en hjemme. Appen (https) når bare TVen selv; tjenesten snakker videre.
+  var http = require$$7$1;
+  var os = require$$2$2;
+  var PORT = 9943;
+  var HJEMME = /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)\d{1,3}(\.\d{1,3}){1,2}$/;
+  function send(ip, path, kode, body, timeout, done) {
+    var svart = false;
+    var ferdig = function ferdig(status, tekst) {
+      if (!svart) {
+        svart = true;
+        done(status, tekst);
+      }
+    };
+    var data = Buffer.from(body || '{}', 'utf8');
+    var headers = {
+      'content-type': 'application/json',
+      'content-length': data.length,
+      'x-lokalki': '1'
+    };
+    if (kode) headers['x-lokalki-kode'] = kode;
+    var req = http.request({
+      host: ip,
+      port: PORT,
+      path: path,
+      method: 'POST',
+      headers: headers
+    }, function (res) {
+      var biter = [];
+      res.on('data', function (b) {
+        return biter.push(b);
+      });
+      res.on('end', function () {
+        return ferdig(res.statusCode, Buffer.concat(biter).toString('utf8'));
+      });
+    });
+    req.setTimeout(timeout, function () {
+      req.abort();
+      ferdig(0, '');
+    });
+    req.on('error', function () {
+      return ferdig(0, '');
+    });
+    req.end(data);
+  }
+
+  // Spør alle adressene i hjemmenettet om å få koden. Bare PC-en med et åpent «Koble til TV»-vindu svarer.
+  function finn(done) {
+    var nett = os.networkInterfaces();
+    var starter = [];
+    Object.keys(nett).forEach(function (navn) {
+      return nett[navn].forEach(function (a) {
+        if ((a.family === 'IPv4' || a.family === 4) && !a.internal && HJEMME.test(a.address)) starter.push(a.address.replace(/\d+$/, ''));
+      });
+    });
+    var igjen = starter.length * 254;
+    var funnet = false;
+    if (!igjen) return done(null);
+    starter.forEach(function (start) {
+      var _loop = function _loop() {
+        var ip = start + i;
+        send(ip, '/tv/par', null, null, 2500, function (status, tekst) {
+          igjen--;
+          if (!funnet && status === 200) {
+            try {
+              var kode = JSON.parse(tekst).kode;
+              if (kode) {
+                funnet = true;
+                return done({
+                  ip: ip,
+                  kode: kode
+                });
+              }
+            } catch (e) {/* ikke Lokal KI */}
+          }
+          if (!funnet && !igjen) done(null);
+        });
+      };
+      for (var i = 1; i < 255; i++) {
+        _loop();
+      }
+    });
+  }
+  torPc = function torPc(app) {
+    app.post('/tor/:hva', function (req, res) {
+      // Bare appen på denne TVen, ikke andre på nettet.
+      var fra = req.connection.remoteAddress || '';
+      if (!/^(::1|(::ffff:)?127\.)/.test(fra)) return res.status(403).end();
+      var hva = req.params.hva;
+      var biter = [];
+      var lengde = 0;
+      req.on('data', function (b) {
+        lengde += b.length;
+        if (lengde > 200000) req.destroy();else biter.push(b);
+      });
+      req.on('end', function () {
+        if (hva === 'finn') return finn(function (pc) {
+          return res.json(pc || {});
+        });
+        var ip = String(req.query.ip || '');
+        if (hva !== 'retting' && hva !== 'slipp' || !HJEMME.test(ip)) return res.status(404).end();
+        send(ip, '/tv/' + hva, String(req.query.kode || ''), Buffer.concat(biter).toString('utf8'), 240000, function (status, tekst) {
+          return res.status(status || 502).type('application/json').send(tekst || '{}');
+        });
+      });
+    });
+  };
+  return torPc;
+}
+
 var dial = peerDial;
 var express = express$1;
 var cors = libExports;
@@ -50388,6 +50502,9 @@ var corsOptions = {
   optionsSuccessStatus: 204
 };
 app.use(cors(corsOptions));
+
+// Tor: veien fra TV-appen til Lokal KI på PC-en.
+requireTorPc()(app);
 var PORT = commonjsGlobal.isTizenTube ? 8095 : 8085;
 var apps = {
   "YouTube": {

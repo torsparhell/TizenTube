@@ -103,6 +103,11 @@ export default function modernUI(update, parameters) {
             ].map(([name, value]) => ({ name, key: 'torSync', value }))
         },
         {
+            name: 'Rett undertekster på PC-en',
+            icon: 'SETTINGS',
+            value: 'enableTorCaptions'
+        },
+        {
             name: t('settings.options.adBlock'),
             icon: 'DOLLAR_SIGN',
             value: 'enableAdBlock'

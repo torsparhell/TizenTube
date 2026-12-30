@@ -16,6 +16,7 @@ const defaultConfig = {
   videoSpeed: 1,
   preferredVideoQuality: 'highest',
   enableEnglishSubtitles: true,
+  enableTorCaptions: true,
   torSync: 'off',
   enableDeArrow: true,
   enableDeArrowThumbnails: false,

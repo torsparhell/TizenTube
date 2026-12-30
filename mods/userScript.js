@@ -22,6 +22,7 @@ import "./features/pictureInPicture.js";
 import "./features/preferredVideoQuality.js";
 import "./features/englishSubtitles.js";
 import "./features/torSync.js";
+import "./features/torCaptions.js";
 import "./features/videoQueuing.js";
 import "./features/enableFeatures.js";
 import "./ui/customUI.js";

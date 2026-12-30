@@ -13,6 +13,9 @@ const corsOptions = {
 
 app.use(cors(corsOptions));
 
+// Tor: veien fra TV-appen til Lokal KI på PC-en.
+require('./torPc.cjs')(app);
+
 const PORT = global.isTizenTube ? 8095 : 8085;
 const apps = {
     "YouTube": {
