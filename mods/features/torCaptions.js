@@ -6,7 +6,8 @@ import { TorFeil, meld } from "./torFeil.js";
 import { buildCues, findCue, analyzeFix } from "./torCaptionsCore.js";
 import { SYSTEM, SCHEMA, buildUserPrompt, parseJson } from "./torCaptionsPrompt.js";
 
-const SERVICE = ['http://localhost:8085', 'http://localhost:8095'];
+// Tallet 127.0.0.1 først: eldre Samsung-nettlesere sperrer «http://localhost» fra en https-side, men ikke tallet
+const SERVICE = ['http://127.0.0.1:8085', 'http://localhost:8085', 'http://127.0.0.1:8095', 'http://localhost:8095'];
 const CHUNK = 40;
 const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
