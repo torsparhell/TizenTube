@@ -3,6 +3,7 @@
 import { configRead } from "../config.js";
 import { showToast } from "../ui/ytUI.js";
 import { TorFeil, meld } from "./torFeil.js";
+import { startHjelper } from "./torTjeneste.js";
 import { buildCues, findCue, analyzeFix } from "./torCaptionsCore.js";
 import { SYSTEM, SCHEMA, buildUserPrompt, parseJson } from "./torCaptionsPrompt.js";
 
@@ -61,7 +62,9 @@ async function diagnose(base, error) {
     }
 }
 
-async function call(path, body) {
+let hjelper = null; // ett startforsøk per gang appen kjører, delt av alle som venter
+
+async function call(path, body, igjen) {
     const failed = [];
     let old = null;
     for (const base of service ? [service] : SERVICE) {
@@ -75,8 +78,13 @@ async function call(path, body) {
     }
     service = null;
     if (old) throw TorFeil(12, old);
+    if (!igjen) {
+        if (!hjelper) hjelper = startHjelper();
+        await hjelper;
+        return call(path, body, true);
+    }
     const lines = await Promise.all(failed.map(([base, e]) => diagnose(base, e)));
-    throw TorFeil(1, 'TV-hjelpeprogrammet (dist/service.js):\n' + lines.join('\n'));
+    throw TorFeil(1, 'TV-hjelpeprogrammet:\n' + lines.join('\n') + '\n\n' + await hjelper);
 }
 
 function savedPc() {
@@ -150,7 +158,7 @@ async function run(videoId, player, text) {
     } catch (e) {
         console.warn('[TorCaptions]', e);
         const kode = e.kode || 99;
-        if (!told[kode]) { told[kode] = true; meld('Tekstretting', kode, e.detalj || `${e.name}: ${kort(e)}`); }
+        if (kode === 1 || !told[kode]) { told[kode] = true; meld('Tekstretting', kode, e.detalj || `${e.name}: ${kort(e)}`); }
     }
     release();
 }

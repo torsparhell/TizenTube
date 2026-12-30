@@ -35,10 +35,10 @@ export function sisteFeil() {
 const VISES_MS = 25000;
 const VERSJON_MS = 6000;
 let boks = null, skjul = null;
-function vis(overskrift, tekst, ms = VISES_MS) {
+function vis(overskrift, tekst, ms = tekst.length > 500 ? 90000 : VISES_MS) {
     if (!boks) {
         boks = document.createElement('div');
-        boks.style.cssText = 'position:fixed;top:6vh;right:5vw;max-width:48vw;white-space:pre-line;word-break:break-word;z-index:2147483647;background:rgba(15,15,15,.95);color:#fff;border-radius:1vw;padding:1.2vw 1.6vw;font:1.5vw/1.35 Roboto,sans-serif;pointer-events:none';
+        boks.style.cssText = 'position:fixed;top:6vh;right:5vw;max-width:90vw;max-height:90vh;overflow:hidden;white-space:pre-line;word-break:break-word;z-index:2147483647;background:rgba(15,15,15,.95);color:#fff;border-radius:1vw;padding:1.2vw 1.6vw;font:1.3vw/1.3 Roboto,sans-serif;pointer-events:none';
         boks.appendChild(document.createElement('div')).style.cssText = 'font-size:2.2vw;font-weight:700;margin-bottom:.4vw';
         boks.appendChild(document.createElement('div'));
     }
