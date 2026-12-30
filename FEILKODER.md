@@ -1,11 +1,6 @@
 # Feilkoder i TizenTube Tor
 
-TVen viser ett tall, for eksempel «Feil 24». Tallet sier både hva feilen er og hvilken utgave TVen har: hver utgave har sin egen blokk på 20 numre.
-
-| Utgave | Numre | Feilen = nummeret minus |
-|---|---|---|
-| 1.21 | 1–19 | 0 |
-| 1.22 | 21–39 | 20 |
+TVen viser ett tall, for eksempel «Feil 1224»: de tre første sifrene er utgaven (1.22), resten er feilen (4).
 
 | Kode | Betyr |
 |---|---|
@@ -23,4 +18,4 @@ TVen viser ett tall, for eksempel «Feil 24». Tallet sier både hva feilen er o
 | 19 | Ukjent feil |
 
 ## Regel for nye funksjoner
-Alle nye TV-funksjoner melder feil gjennom `mods/features/torFeil.js` (`meld(tittel, kode)`). Ny feiltype får nytt nummer 12–18 her og i koden. Hver utgave: øk versjonen i `package.json` (midterste tallet), legg den bakerst i `UTGAVER` og i tabellen. Bygget stopper ellers. Går blokken full, gjøres blokkene større fra neste utgave.
+Alle nye TV-funksjoner melder feil gjennom `mods/features/torFeil.js` (`meld(tittel, kode)`). Ny feil får nytt nummer her og i koden. Et nummer gjenbrukes eller endrer aldri betydning. Øk det midterste tallet i versjonen i `package.json` ved hver utgave.
