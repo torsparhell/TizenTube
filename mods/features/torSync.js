@@ -4,6 +4,7 @@ import resolveCommand from "../resolveCommand.js";
 import { showToast } from "../ui/ytUI.js";
 import { decide } from "./torSyncLogic.js";
 import { connect } from "./torSyncLink.js";
+import { meld } from "./torFeil.js";
 
 const RELAY = 'https://oqdjxiokzjepznvhbvkn.supabase.co/functions/v1/tv-synk';
 let openedAt = 0;
@@ -84,14 +85,14 @@ async function main() {
                 failures = 0;
                 showToast('Synk', 'Koblet til den andre TVen');
                 await run(link, current);
-                if (mode() === current) showToast('Synk', 'Mistet den andre TVen, prøver igjen');
+                if (mode() === current) meld('Synk', 7);
             } else if (mode() === current) {
                 givenUpFor = current;
-                showToast('Synk', 'Fant ikke den andre TVen. Slå synk av og på for å prøve igjen');
+                meld('Synk', 8);
             }
         } catch (e) {
             console.warn('[TorSync]', e);
-            showToast('Synk', e.message);
+            meld('Synk', e.kode || 11);
             if (++failures >= 3) { givenUpFor = current; failures = 0; }
         }
         await sleep(3000);

@@ -2,6 +2,7 @@
 // Teksten vises i et eget felt; uten PC, eller med annen teksting, er YouTube som før.
 import { configRead } from "../config.js";
 import { showToast } from "../ui/ytUI.js";
+import { TorFeil, meld } from "./torFeil.js";
 import { buildCues, findCue, analyzeFix } from "./torCaptionsCore.js";
 import { SYSTEM, SCHEMA, buildUserPrompt, parseJson } from "./torCaptionsPrompt.js";
 
@@ -52,7 +53,7 @@ async function call(path, body) {
             return reply;
         } catch (e) { /* prøv neste port */ }
     }
-    throw new Error('TV-tjenesten svarer ikke');
+    throw TorFeil(1);
 }
 
 function savedPc() {
@@ -71,15 +72,15 @@ let used = null;
 
 async function correct(body) {
     let pc = savedPc() || await findPc();
-    if (!pc) throw new Error('Fant ikke PC-en. Kjør «Koble til TV» på den');
+    if (!pc) throw TorFeil(2);
     let reply = await call(address('retting', pc), body);
     if (reply.status === 502 || reply.status === 403) { // PC-en har fått ny adresse eller kode
         pc = await findPc() || pc;
         reply = await call(address('retting', pc), body);
     }
-    if (!reply.ok) throw new Error(`PC-en svarte med feil ${reply.status}`);
+    if (!reply.ok) throw TorFeil(reply.status === 502 ? 3 : reply.status === 403 ? 4 : 5);
     used = pc;
-    return parseJson((await reply.json()).tekst || '');
+    try { return parseJson((await reply.json()).tekst || ''); } catch (e) { throw TorFeil(6); }
 }
 
 function release() {
@@ -117,7 +118,8 @@ async function run(videoId, player, text) {
         }
     } catch (e) {
         console.warn('[TorCaptions]', e);
-        toast('feil', e.message);
+        const kode = e.kode || 99;
+        if (!told[kode]) { told[kode] = true; meld('Tekstretting', kode); }
     }
     release();
 }

@@ -37,10 +37,10 @@ async function gathered(pc) {
 
 // Resolves with an open channel, or null when the other TV never showed up.
 export async function connect(role, relay, stillWanted) {
-    if (typeof RTCPeerConnection === 'undefined') throw new Error('TVen støtter ikke direkte kobling');
+    if (typeof RTCPeerConnection === 'undefined') throw Object.assign(new Error('TVen støtter ikke direkte kobling'), { kode: 9 });
     const pc = new RTCPeerConnection({ iceServers: [] });
     const opened = (channel) => new Promise((resolve, reject) => {
-        const timer = setTimeout(() => reject(new Error('fant ikke den andre TVen på nettet')), 20000);
+        const timer = setTimeout(() => reject(Object.assign(new Error('fant ikke den andre TVen på nettet'), { kode: 8 })), 20000);
         const done = () => { clearTimeout(timer); resolve(channel); };
         if (channel.readyState === 'open') done(); else channel.onopen = done;
     });
@@ -52,7 +52,7 @@ export async function connect(role, relay, stillWanted) {
             const s = Math.random().toString(36).slice(2, 12) + 'x00000'.slice(0, 6);
             let answer = await ask(relay, { a: 'offer', s, sdp: await gathered(pc) });
             for (let i = 1; !answer.sdp; i++) {
-                if (answer.replaced) throw new Error('den andre TVen er også leder');
+                if (answer.replaced) throw Object.assign(new Error('den andre TVen er også leder'), { kode: 10 });
                 if (i >= MAX_WAITS || !stillWanted()) { pc.close(); return null; }
                 answer = await ask(relay, { a: 'wait', s });
             }
@@ -69,7 +69,7 @@ export async function connect(role, relay, stillWanted) {
             await pc.setLocalDescription(await pc.createAnswer());
             await ask(relay, { a: 'answer', s: offer.s, sdp: await gathered(pc) });
             channel = await Promise.race([incoming, sleep(20000)]);
-            if (!channel) throw new Error('fant ikke den andre TVen på nettet');
+            if (!channel) throw Object.assign(new Error('fant ikke den andre TVen på nettet'), { kode: 8 });
             await opened(channel);
         }
         return { channel, close: () => pc.close() };

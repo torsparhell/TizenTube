@@ -3,11 +3,27 @@ import { showModal, buttonItem, overlayPanelItemListRenderer, scrollPaneRenderer
 import qrcode from 'qrcode-npm';
 import { t } from 'i18next';
 import resolveCommand from '../resolveCommand.js';
+import { VERSJON, KODER, sisteFeil } from '../features/torFeil.js';
 
 const qrcodes = {};
 
 export default function modernUI(update, parameters) {
+    const feil = sisteFeil();
+    const siste = feil ? `Siste feil: ${feil.kode} (TV ${feil.versjon})` : 'Ingen feil registrert';
     const settings = [
+        {
+            name: `TizenTube Tor ${VERSJON}`,
+            subtitle: siste,
+            icon: 'SETTINGS',
+            value: null,
+            options: {
+                title: `TizenTube Tor ${VERSJON}`,
+                subtitle: siste,
+                content: scrollPaneRenderer(
+                    (feil ? [overlayMessageRenderer(`Feil ${feil.kode}: ${KODER[feil.kode] || KODER[99]}`)] : [])
+                        .concat(overlayMessageRenderer('Send Claude versjonen og feilnummeret')))
+            }
+        },
         {
             name: t('settings.supportTT.title'),
             icon: 'MONEY_HEART',
