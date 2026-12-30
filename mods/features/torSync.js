@@ -92,7 +92,7 @@ async function main() {
             }
         } catch (e) {
             console.warn('[TorSync]', e);
-            meld('Synk', e.kode || 11);
+            meld('Synk', e.kode || 11, e.detalj || `${e.name}: ${String(e.message).slice(0, 120)}`);
             if (++failures >= 3) { givenUpFor = current; failures = 0; }
         }
         await sleep(3000);

@@ -20,7 +20,7 @@ export default function modernUI(update, parameters) {
                 title: `TizenTube Tor ${VERSJON}`,
                 subtitle: siste,
                 content: scrollPaneRenderer(
-                    (feil ? [overlayMessageRenderer(`Feil ${feil.nummer || feil.kode}: ${KODER[feil.kode] || KODER[19]}`)] : [])
+                    (feil ? [overlayMessageRenderer(`Feil ${feil.nummer || feil.kode}: ${KODER[feil.kode] || KODER[19]}${feil.detalj ? '\n' + feil.detalj : ''}`)] : [])
                         .concat(overlayMessageRenderer('Send Claude feilnummeret')))
             }
         },

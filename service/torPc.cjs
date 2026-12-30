@@ -32,7 +32,7 @@ function finn(done) {
     }));
     let igjen = starter.length * 254;
     let funnet = false;
-    if (!igjen) return done(null);
+    if (!igjen) return done(null, starter);
     starter.forEach((start) => {
         for (let i = 1; i < 255; i++) {
             const ip = start + i;
@@ -44,13 +44,14 @@ function finn(done) {
                         if (kode) { funnet = true; return done({ ip, kode }); }
                     } catch (e) { /* ikke Lokal KI */ }
                 }
-                if (!funnet && !igjen) done(null);
+                if (!funnet && !igjen) done(null, starter);
             });
         }
     });
 }
 
 module.exports = function torPc(app) {
+    app.get('/tor/status', (req, res) => res.json({ tor: true, node: process.version }));
     app.post('/tor/:hva', (req, res) => {
         // Bare appen på denne TVen, ikke andre på nettet.
         const fra = req.connection.remoteAddress || '';
@@ -60,7 +61,7 @@ module.exports = function torPc(app) {
         let lengde = 0;
         req.on('data', (b) => { lengde += b.length; if (lengde > 200000) req.destroy(); else biter.push(b); });
         const svar = () => {
-            if (hva === 'finn') return finn((pc) => res.json(pc || {}));
+            if (hva === 'finn') return finn((pc, lette) => res.json(pc || { lette }));
             const ip = String(req.query.ip || '');
             if ((hva !== 'retting' && hva !== 'slipp') || !HJEMME.test(ip)) return res.status(404).end();
             send(ip, '/tv/' + hva, String(req.query.kode || ''), Buffer.concat(biter).toString('utf8'), 240000,

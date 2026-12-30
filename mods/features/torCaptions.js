@@ -46,15 +46,37 @@ XMLHttpRequest.prototype.open = function (method, address) {
 // ---------- Veien til PC-en ----------
 let service = null;
 
+// Svarer ingen, sier vi hva hver adresse gjorde: ingen lytter, sperret, eller gammelt hjelpeprogram
+const frist = (p, ms) => Promise.race([p, new Promise((_, nei) => setTimeout(() => nei(new Error('ingen svar på ' + ms / 1000 + ' s')), ms))]);
+const kort = (e) => String((e && (e.message || e.name)) || e).slice(0, 80);
+
+async function diagnose(base, error) {
+    const where = base.replace('http://', '');
+    try {
+        // «no-cors» lykkes når noe lytter, selv om nettleseren ikke får lese svaret
+        await frist(fetch(base + '/tor/status', { mode: 'no-cors' }), 4000);
+        return `${where}: noe lytter, men svaret stoppes (${kort(error)})`;
+    } catch (e) {
+        return `${where}: ingen kontakt (${kort(e)})`;
+    }
+}
+
 async function call(path, body) {
+    const failed = [];
+    let old = null;
     for (const base of service ? [service] : SERVICE) {
         try {
             const reply = await fetch(base + path, { method: 'POST', body: body || '{}' });
+            // 404 uten innhold: noe annet svarer på porten, eller et hjelpeprogram uten veien til PC-en
+            if (reply.status === 404) { old = `${base.replace('http://', '')}: HTTP 404 på ${path.split('?')[0]}`; continue; }
             service = base;
             return reply;
-        } catch (e) { /* prøv neste port */ }
+        } catch (e) { failed.push([base, e]); }
     }
-    throw TorFeil(1);
+    service = null;
+    if (old) throw TorFeil(12, old);
+    const lines = await Promise.all(failed.map(([base, e]) => diagnose(base, e)));
+    throw TorFeil(1, 'TV-hjelpeprogrammet (dist/service.js):\n' + lines.join('\n'));
 }
 
 function savedPc() {
@@ -63,25 +85,33 @@ function savedPc() {
 
 async function findPc() {
     const pc = await (await call('/tor/finn')).json();
-    if (!pc.kode) return null;
+    if (!pc.kode) {
+        searched = pc.lette && pc.lette.length ? `Lette fra TVen i ${pc.lette.map(n => n + 'x').join(', ')}, ingen PC svarte på port 9943` : 'TVen fant ikke noe hjemmenett å lete i';
+        return null;
+    }
     try { localStorage.setItem('torTv', JSON.stringify(pc)); } catch (e) { /* husker den ikke */ }
     return pc;
 }
 
 const address = (what, pc) => `/tor/${what}?ip=${encodeURIComponent(pc.ip)}&kode=${encodeURIComponent(pc.kode)}`;
 let used = null;
+let searched = '';
 
 async function correct(body) {
     let pc = savedPc() || await findPc();
-    if (!pc) throw TorFeil(2);
+    if (!pc) throw TorFeil(2, searched);
     let reply = await call(address('retting', pc), body);
     if (reply.status === 504 || reply.status === 403) { // PC-en har fått ny adresse eller kode
         pc = await findPc() || pc;
         reply = await call(address('retting', pc), body);
     }
-    if (!reply.ok) throw TorFeil(reply.status === 504 ? 3 : reply.status === 403 ? 4 : 5);
+    if (!reply.ok) {
+        const answer = await reply.text().then(t => t.slice(0, 120), () => '');
+        throw TorFeil(reply.status === 504 ? 3 : reply.status === 403 ? 4 : 5, `PC ${pc.ip}:9943 /tv/retting: HTTP ${reply.status} ${answer}`);
+    }
     used = pc;
-    try { return parseJson((await reply.json()).tekst || ''); } catch (e) { throw TorFeil(6); }
+    let answer = '';
+    try { answer = (await reply.json()).tekst || ''; return parseJson(answer); } catch (e) { throw TorFeil(6, `PC ${pc.ip}: «${answer.slice(0, 100)}» (${kort(e)})`); }
 }
 
 function release() {
@@ -120,7 +150,7 @@ async function run(videoId, player, text) {
     } catch (e) {
         console.warn('[TorCaptions]', e);
         const kode = e.kode || 99;
-        if (!told[kode]) { told[kode] = true; meld('Tekstretting', kode); }
+        if (!told[kode]) { told[kode] = true; meld('Tekstretting', kode, e.detalj || `${e.name}: ${kort(e)}`); }
     }
     release();
 }

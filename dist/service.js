@@ -50439,7 +50439,7 @@ function requireTorPc() {
     });
     var igjen = starter.length * 254;
     var funnet = false;
-    if (!igjen) return done(null);
+    if (!igjen) return done(null, starter);
     starter.forEach(function (start) {
       var _loop = function _loop() {
         var ip = start + i;
@@ -50457,7 +50457,7 @@ function requireTorPc() {
               }
             } catch (e) {/* ikke Lokal KI */}
           }
-          if (!funnet && !igjen) done(null);
+          if (!funnet && !igjen) done(null, starter);
         });
       };
       for (var i = 1; i < 255; i++) {
@@ -50466,6 +50466,12 @@ function requireTorPc() {
     });
   }
   torPc = function torPc(app) {
+    app.get('/tor/status', function (req, res) {
+      return res.json({
+        tor: true,
+        node: process.version
+      });
+    });
     app.post('/tor/:hva', function (req, res) {
       // Bare appen på denne TVen, ikke andre på nettet.
       var fra = req.connection.remoteAddress || '';
@@ -50478,8 +50484,10 @@ function requireTorPc() {
         if (lengde > 200000) req.destroy();else biter.push(b);
       });
       var svar = function svar() {
-        if (hva === 'finn') return finn(function (pc) {
-          return res.json(pc || {});
+        if (hva === 'finn') return finn(function (pc, lette) {
+          return res.json(pc || {
+            lette: lette
+          });
         });
         var ip = String(req.query.ip || '');
         if (hva !== 'retting' && hva !== 'slipp' || !HJEMME.test(ip)) return res.status(404).end();

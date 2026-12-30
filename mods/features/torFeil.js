@@ -16,12 +16,14 @@ export const KODER = {
     9: 'TVen støtter ikke direkte kobling',
     10: 'Den andre TVen er også leder',
     11: 'Synk virker ikke akkurat nå',
+    12: 'TV-hjelpeprogrammet er en gammel utgave. Slå TVen helt av og på',
     19: 'Ukjent feil'
 };
 
-export function TorFeil(kode) {
+export function TorFeil(kode, detalj) {
     const feil = new Error(KODER[kode]);
     feil.kode = kode;
+    feil.detalj = detalj;
     return feil;
 }
 
@@ -30,13 +32,13 @@ export function sisteFeil() {
 }
 
 // Egen boks: YouTubes egen melding forsvinner for fort, og tiden der kan ikke styres
-const VISES_MS = 12000;
+const VISES_MS = 25000;
 const VERSJON_MS = 6000;
 let boks = null, skjul = null;
 function vis(overskrift, tekst, ms = VISES_MS) {
     if (!boks) {
         boks = document.createElement('div');
-        boks.style.cssText = 'position:fixed;top:6vh;right:5vw;max-width:36vw;z-index:2147483647;background:rgba(15,15,15,.95);color:#fff;border-radius:1vw;padding:1.2vw 1.6vw;font:1.5vw/1.35 Roboto,sans-serif;pointer-events:none';
+        boks.style.cssText = 'position:fixed;top:6vh;right:5vw;max-width:48vw;white-space:pre-line;word-break:break-word;z-index:2147483647;background:rgba(15,15,15,.95);color:#fff;border-radius:1vw;padding:1.2vw 1.6vw;font:1.5vw/1.35 Roboto,sans-serif;pointer-events:none';
         boks.appendChild(document.createElement('div')).style.cssText = 'font-size:2.2vw;font-weight:700;margin-bottom:.4vw';
         boks.appendChild(document.createElement('div'));
     }
@@ -47,11 +49,11 @@ function vis(overskrift, tekst, ms = VISES_MS) {
     skjul = setTimeout(() => boks.remove(), ms);
 }
 
-export function meld(tittel, kode) {
+export function meld(tittel, kode, detalj) {
     if (!KODER[kode]) kode = 19;
     const nummer = version.split('.').slice(0, 2).join('') + kode;
-    try { localStorage.setItem('torFeil', JSON.stringify({ kode, nummer, versjon: VERSJON, tid: Date.now() })); } catch (e) { /* husker den ikke */ }
-    vis(`Feil ${nummer}`, `${tittel}: ${KODER[kode]}`);
+    try { localStorage.setItem('torFeil', JSON.stringify({ kode, nummer, detalj, versjon: VERSJON, tid: Date.now() })); } catch (e) { /* husker den ikke */ }
+    vis(`Feil ${nummer}`, `${tittel}: ${KODER[kode]}` + (detalj ? `\n\n${detalj}` : '') + `\n\nTizenTube Tor ${VERSJON}`);
 }
 
 // Utgaven vises når en video starter, så han ser hva TVen har

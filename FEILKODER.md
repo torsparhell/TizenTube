@@ -15,7 +15,10 @@ TVen viser ett tall, for eksempel «Feil 1224»: de tre første sifrene er utgav
 | 9 | Synk: TVen støtter ikke direkte kobling |
 | 10 | Synk: den andre TVen er også leder |
 | 11 | Synk: virker ikke akkurat nå (annen feil, f.eks. reléet) |
+| 12 | TV-hjelpeprogrammet er en gammel utgave (svarer 404) |
 | 19 | Ukjent feil |
 
+Under tallet viser TVen detaljer: hvilket program og hvilken adresse den prøvde, og hva som kom tilbake.
+
 ## Regel for nye funksjoner
-Alle nye TV-funksjoner melder feil gjennom `mods/features/torFeil.js` (`meld(tittel, kode)`). Ny feil får nytt nummer her og i koden. Et nummer gjenbrukes eller endrer aldri betydning. Øk det midterste tallet i versjonen i `package.json` ved hver utgave.
+Alle nye TV-funksjoner melder feil gjennom `mods/features/torFeil.js` (`meld(tittel, kode, detalj)`, alltid med detalj). Ny feil får nytt nummer her og i koden. Et nummer gjenbrukes eller endrer aldri betydning. Øk det midterste tallet i versjonen i `package.json` ved hver utgave.
