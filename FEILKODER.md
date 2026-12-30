@@ -22,3 +22,6 @@ Under tallet viser TVen detaljer: hvilket program og hvilken adresse den prøvde
 
 ## Regel for nye funksjoner
 Alle nye TV-funksjoner melder feil gjennom `mods/features/torFeil.js` (`meld(tittel, kode, detalj)`, alltid med detalj). Ny feil får nytt nummer her og i koden. Et nummer gjenbrukes eller endrer aldri betydning. Øk det midterste tallet i versjonen i `package.json` ved hver utgave.
+
+## Ved hver utgave: nye filnavn
+jsDelivr holder på gamle kopier, også etter tømming. Etter bygging: kopier `dist/userScript.js` og `dist/service.js` til `dist/userScript-<utgave>.js` og `dist/service-<utgave>.js` (f.eks. `-127`), og pek `main` og `serviceFile` i `package.json` på dem. Tøm jsDelivr for `package.json` (spør Tor først), og sjekk at de nye filene kommer ut med riktig utgave før TVen startes på nytt.
