@@ -31,8 +31,9 @@ export function sisteFeil() {
 
 // Egen boks: YouTubes egen melding forsvinner for fort, og tiden der kan ikke styres
 const VISES_MS = 12000;
+const VERSJON_MS = 6000;
 let boks = null, skjul = null;
-function vis(overskrift, tekst) {
+function vis(overskrift, tekst, ms = VISES_MS) {
     if (!boks) {
         boks = document.createElement('div');
         boks.style.cssText = 'position:fixed;top:6vh;right:5vw;max-width:36vw;z-index:2147483647;background:rgba(15,15,15,.95);color:#fff;border-radius:1vw;padding:1.2vw 1.6vw;font:1.5vw/1.35 Roboto,sans-serif;pointer-events:none';
@@ -43,7 +44,7 @@ function vis(overskrift, tekst) {
     boks.lastChild.textContent = tekst;
     document.body.appendChild(boks);
     clearTimeout(skjul);
-    skjul = setTimeout(() => boks.remove(), VISES_MS);
+    skjul = setTimeout(() => boks.remove(), ms);
 }
 
 export function meld(tittel, kode) {
@@ -52,3 +53,11 @@ export function meld(tittel, kode) {
     try { localStorage.setItem('torFeil', JSON.stringify({ kode, nummer, versjon: VERSJON, tid: Date.now() })); } catch (e) { /* husker den ikke */ }
     vis(`Feil ${nummer}`, `${tittel}: ${KODER[kode]}`);
 }
+
+// Utgaven vises når en video starter, så han ser hva TVen har
+let forrige = null;
+setInterval(() => {
+    const id = location.hash.indexOf('/watch') !== -1 ? document.querySelector('.html5-video-player')?.getVideoData?.()?.video_id : null;
+    if (id && id !== forrige) vis(`TizenTube Tor ${VERSJON}`, '', VERSJON_MS);
+    forrige = id;
+}, 1000);
