@@ -9,7 +9,7 @@ const qrcodes = {};
 
 export default function modernUI(update, parameters) {
     const feil = sisteFeil();
-    const siste = feil ? `Siste feil: ${feil.kode} (TV ${feil.versjon})` : 'Ingen feil registrert';
+    const siste = feil ? `Siste feil: ${feil.nummer || feil.kode}` : 'Ingen feil registrert';
     const settings = [
         {
             name: `TizenTube Tor ${VERSJON}`,
@@ -20,8 +20,8 @@ export default function modernUI(update, parameters) {
                 title: `TizenTube Tor ${VERSJON}`,
                 subtitle: siste,
                 content: scrollPaneRenderer(
-                    (feil ? [overlayMessageRenderer(`Feil ${feil.kode}: ${KODER[feil.kode] || KODER[99]}`)] : [])
-                        .concat(overlayMessageRenderer('Send Claude versjonen og feilnummeret')))
+                    (feil ? [overlayMessageRenderer(`Feil ${feil.nummer || feil.kode}: ${KODER[feil.kode] || KODER[19]}`)] : [])
+                        .concat(overlayMessageRenderer('Send Claude feilnummeret')))
             }
         },
         {

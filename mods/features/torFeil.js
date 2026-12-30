@@ -1,9 +1,14 @@
-// Tor: faste feilkoder. Alle egne funksjoner melder feil herfra, så «TV 1.21 · feil 4» sier både
-// hva som skjedde og hvilken versjon TVen har. Koder gjenbrukes aldri. Lista står også i FEILKODER.md.
+// Tor: ett tall sier både hva feilen er og hvilken utgave TVen har. Hver utgave får sin egen blokk
+// på 20 numre (1.21: 1–19, 1.22: 21–39). Ved ny utgave: legg den til bakerst i UTGAVER, ellers
+// stopper bygget. Lista står også i FEILKODER.md.
 import { version } from "../../package.json";
 import { showToast } from "../ui/ytUI.js";
 
 export const VERSJON = version.replace(/\.0$/, '');
+
+// Bare legg til bakerst, aldri endre eller fjern
+const UTGAVER = ['1.21', '1.22'];
+const FORSTE = 20 * UTGAVER.indexOf(version.replace(/\.\d+$/, ''));
 
 export const KODER = {
     1: 'TV-tjenesten svarer ikke. Slå TVen helt av og på',
@@ -17,7 +22,7 @@ export const KODER = {
     9: 'TVen støtter ikke direkte kobling',
     10: 'Den andre TVen er også leder',
     11: 'Synk virker ikke akkurat nå',
-    99: 'Ukjent feil'
+    19: 'Ukjent feil'
 };
 
 export function TorFeil(kode) {
@@ -31,7 +36,8 @@ export function sisteFeil() {
 }
 
 export function meld(tittel, kode) {
-    if (!KODER[kode]) kode = 99;
-    try { localStorage.setItem('torFeil', JSON.stringify({ kode, versjon: VERSJON, tid: Date.now() })); } catch (e) { /* husker den ikke */ }
-    showToast(`TV ${VERSJON} · feil ${kode}`, `${tittel}: ${KODER[kode]}`);
+    if (!KODER[kode]) kode = 19;
+    const nummer = FORSTE + kode;
+    try { localStorage.setItem('torFeil', JSON.stringify({ kode, nummer, versjon: VERSJON, tid: Date.now() })); } catch (e) { /* husker den ikke */ }
+    showToast(`Feil ${nummer}`, `${tittel}: ${KODER[kode]}`);
 }
