@@ -20,9 +20,12 @@ import "./features/captionStylePersistence.js";
 import "./features/updater.js";
 import "./features/pictureInPicture.js";
 import "./features/preferredVideoQuality.js";
-import "./features/englishSubtitles.js";
-import "./features/torSync.js";
-import "./features/torCaptions.js";
+// PRØVE 1.24 (30.12.2026): av mens feilen med knappene letes opp
+// import "./features/englishSubtitles.js";
+// PRØVE 1.24 (30.12.2026): av mens feilen med knappene letes opp
+// import "./features/torSync.js";
+// PRØVE 1.24 (30.12.2026): av mens feilen med knappene letes opp
+// import "./features/torCaptions.js";
 import "./features/videoQueuing.js";
 import "./features/enableFeatures.js";
 import "./ui/customUI.js";

@@ -72,7 +72,7 @@ class PreferredQualityHandler {
 
     #applyQuality() {
         const preferredQuality = configRead(CONFIG_KEYS.QUALITY);
-        if (!preferredQuality || preferredQuality === 'auto' || !this.#player) return;
+        if (!preferredQuality || preferredQuality === 'auto' || preferredQuality === 'highest' /* PRØVE 1.24: av */ || !this.#player) return;
 
         try {
             const quality = this.#determineQuality(preferredQuality);
