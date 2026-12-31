@@ -45,7 +45,7 @@ window.torTvTjeneste = async (path, body) => {
 // TVens egen adresse tas med i synk-koblingen. Uten den virker synk likevel så lenge LG-en når Samsung-TVen.
 async function findOwnAddress(tries) {
     try {
-        window.torEgneIp = (await luna('ip', {})).ip || [];
+        window.torEgneIp = ((await luna('ip', {})).ip || [])[0]; // én tekst, se torSyncLink.js
     } catch (e) {
         console.warn('[TorLG]', e);
         if (tries > 1) setTimeout(() => findOwnAddress(tries - 1), 10000);
