@@ -1,13 +1,21 @@
-// Tor: the same video at the same place on two TVs. Either TV can pick, pause, seek, restart and stop.
+// Tor: the same video at the same place on two TVs. Either TV can pick, pause, seek, restart and
+// stop. An LG TV can tag along: it only follows one of them.
 import { configRead, configWrite } from "../config.js";
 import resolveCommand from "../resolveCommand.js";
 import { showToast } from "../ui/ytUI.js";
-import { createPeer } from "./torSyncLogic.js";
-import { connect } from "./torSyncLink.js";
+import { createPeer, createFollower, createStreak } from "./torSyncLogic.js";
+import { connect, follow, host } from "./torSyncLink.js";
 import { meld } from "./torFeil.js";
 
 const RELAY = 'https://oqdjxiokzjepznvhbvkn.supabase.co/functions/v1/tv-synk';
+const IS_FOLLOWER = /Web0S|webOS\.TV/.test(navigator.userAgent);
+const TELL_AFTER = 5 * 60000; // then say once that the other TV is missing (we keep looking)
 let changedRate = false;
+const streak = createStreak();
+let forcedUntil = 0; // "sync again" pressed while not connected: we decide when we are
+let forces = 0;
+let pressed = null; // what "sync again" does on the live connection
+let followerPressed = null;
 
 const onWatch = () => location.hash.indexOf('/watch') !== -1;
 
@@ -52,77 +60,143 @@ const mode = () => {
     return !value || value === 'off' ? 'off' : 'on';
 };
 
-// Runs until the connection drops or sync is turned off. Costs no relay calls.
-async function run(link) {
-    const peer = createPeer(Math.random().toString(36).slice(2, 10));
+const seniority = (now) => now < forcedUntil ? 1e15 : streak.run(now);
+
+function apply(action) {
+    if (action.type === 'none') return false;
+    act(action, own());
+    return true;
+}
+
+// Keeps a connection alive: sends what `outgoing` gives and hands messages to `incoming`.
+// Returns when it drops or sync is turned off. Costs no relay calls.
+async function pump(link, incoming, outgoing) {
     let heardAt = Date.now();
     let closed = false;
     link.channel.onclose = () => { closed = true; };
     link.channel.onmessage = (e) => {
         heardAt = Date.now();
-        const now = Date.now();
-        const me = own();
-        peer.observe(now, me); // our own latest press must count before the other TV's message
-        if (me.hidden) return;
-        const action = peer.receive(now, JSON.parse(e.data), me);
-        if (action.type === 'none') return;
-        act(action, me);
-        peer.applied(now, own());
+        incoming(Date.now(), JSON.parse(e.data));
     };
     let sentAt = 0;
     let version = '';
     while (!closed && mode() === 'on' && Date.now() - heardAt < 10000) {
-        const me = own();
-        peer.observe(Date.now(), me);
-        const state = peer.state();
-        const latest = state.n + state.by;
+        const next = outgoing(Date.now());
         // Send at once when something happened, else twice a second.
-        if (link.channel.readyState === 'open' && (latest !== version || Date.now() - sentAt >= 500)) {
-            version = latest;
+        if (link.channel.readyState === 'open' && (next.key !== version || Date.now() - sentAt >= 500)) {
+            version = next.key;
             sentAt = Date.now();
-            link.channel.send(JSON.stringify(peer.message(me)));
+            link.channel.send(JSON.stringify(next.message));
         }
         await sleep(200);
     }
     link.close();
+}
+
+function restoreRate() {
     const video = document.querySelector('video');
     if (changedRate && video) { video.playbackRate = 1; changedRate = false; }
 }
 
-async function main() {
-    const saved = configRead('torSync');
-    if (saved === 'leader' || saved === 'follow') configWrite('torSync', 'on');
-    let givenUp = false; // stop asking the relay until a new video is opened or the setting is changed
-    let watched = null;
+// The connection between the two equal TVs.
+async function runPair(link) {
+    const peer = createPeer(Math.random().toString(36).slice(2, 10));
+    pressed = () => peer.force(Date.now(), own());
+    await pump(link, (now, m) => {
+        const me = own();
+        peer.observe(now, me); // our own latest press must count before the other TV's message
+        if (me.hidden) return;
+        if (apply(peer.receive(now, m, me, seniority(now)))) peer.applied(now, own());
+    }, (now) => {
+        const me = own();
+        peer.observe(now, me);
+        const state = peer.state();
+        return { key: state.n + state.by, message: peer.message(me, seniority(now)) };
+    });
+    pressed = null;
+    restoreRate();
+}
+
+// Samsung side of the connection to a following TV: just tell it what our player does.
+async function runHost(link) {
+    await pump(link, () => {}, () => {
+        const me = own();
+        const message = { v: 3, host: true, videoId: me.videoId, paused: me.paused, time: me.time, f: forces };
+        return { key: [me.videoId, me.paused, forces].join(), message };
+    });
+}
+
+async function runFollower(link) {
+    const follower = createFollower();
+    followerPressed = () => follower.force();
+    await pump(link, (now, m) => apply(follower.receive(now, m, own())),
+        () => ({ key: '', message: { v: 3 } }));
+    followerPressed = null;
+    restoreRate();
+}
+
+// Find the other TV, run the connection, and start over. Never gives up.
+async function keepLinked(find, run, name, quiet) {
+    let missingSince = Date.now();
     let told = false;
     let failures = 0;
     for (;;) {
-        const videoId = own().videoId;
-        if (videoId && videoId !== watched) givenUp = false;
-        if (videoId) watched = videoId;
-        if (mode() === 'off') { givenUp = false; told = false; }
-        if (mode() === 'off' || givenUp) {
+        if (mode() === 'off') {
+            missingSince = Date.now();
+            told = false;
             await sleep(1000);
             continue;
         }
+        // One message per absence, and none at all from the side that just listens for the LG.
+        const tell = (code, detail) => {
+            if (quiet || told) return;
+            told = true;
+            meld('Synk', code, detail);
+        };
+        const nag = setTimeout(() => tell(8), Math.max(0, missingSince + TELL_AFTER - Date.now()));
         try {
-            const link = await connect(RELAY, () => mode() === 'on');
+            const link = await find(RELAY, () => mode() === 'on');
+            clearTimeout(nag);
             if (link) {
                 failures = 0;
                 told = false;
-                showToast('Synk', 'Koblet til den andre TVen');
+                showToast('Synk', name);
                 await run(link);
-                if (mode() === 'on') meld('Synk', 7);
-            } else if (mode() === 'on') {
-                givenUp = true;
-                if (!told) { told = true; meld('Synk', 8); }
+                missingSince = Date.now();
+                if (mode() === 'on') tell(7);
+                told = false;
             }
         } catch (e) {
+            clearTimeout(nag);
             console.warn('[TorSync]', e);
-            meld('Synk', e.kode || 11, e.detalj || `${e.name}: ${String(e.message).slice(0, 120)}`);
-            if (++failures >= 3) { givenUp = true; failures = 0; }
+            if (e.network) streak.reset();
+            if (e.kode === 9) { tell(9); return; }
+            if (++failures === 3) tell(e.kode || 11, e.detalj || `${e.name}: ${String(e.message).slice(0, 120)}`);
         }
-        await sleep(3000);
+        await sleep(Math.min(3000 * (failures + 1), 15000));
+    }
+}
+
+function resync() {
+    if (mode() !== 'on') return showToast('Synk', 'Slå på synk først');
+    if (followerPressed) { followerPressed(); return showToast('Synk', 'Synker på nytt'); }
+    if (IS_FOLLOWER) return showToast('Synk', 'Leter etter den andre TVen');
+    if (!own().videoId) return showToast('Synk', 'Start en video først');
+    forces++;
+    if (pressed && pressed()) return showToast('Synk', 'Den andre TVen følger denne');
+    forcedUntil = Date.now() + 120000;
+    showToast('Synk', 'Kobler til. Denne TVen bestemmer');
+}
+
+function main() {
+    const saved = configRead('torSync');
+    if (saved === 'leader' || saved === 'follow') configWrite('torSync', 'on');
+    setInterval(() => streak.tick(Date.now(), own(), navigator.onLine !== false), 1000);
+    window.addEventListener('tor-resync', resync);
+    if (IS_FOLLOWER) keepLinked(follow, runFollower, 'Følger den andre TVen');
+    else {
+        keepLinked(connect, runPair, 'Koblet til den andre TVen');
+        keepLinked(host, runHost, 'LG-TVen følger med', true);
     }
 }
 

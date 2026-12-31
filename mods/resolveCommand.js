@@ -197,6 +197,9 @@ export function patchResolveCommand() {
 
 function customAction(action, parameters) {
     switch (action) {
+        case 'TOR_RESYNC':
+            window.dispatchEvent(new CustomEvent('tor-resync'));
+            break;
         case 'SETTINGS_UPDATE':
             modernUI(true, parameters);
             break;
