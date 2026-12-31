@@ -20,6 +20,8 @@ TVen viser ett tall, for eksempel «Feil 1224»: de tre første sifrene er utgav
 
 Under tallet viser TVen detaljer: hvilket program og hvilken adresse den prøvde, og hva som kom tilbake.
 
+LG-utgaven (mappen `webos/`) bruker de samme kodene. Der er «TV-hjelpeprogrammet» tjenesten i LG-appen.
+
 ## Regel for nye funksjoner
 Alle nye TV-funksjoner melder feil gjennom `mods/features/torFeil.js` (`meld(tittel, kode, detalj)`, alltid med detalj). Ny feil får nytt nummer her og i koden. Et nummer gjenbrukes eller endrer aldri betydning. Øk det midterste tallet i versjonen i `package.json` ved hver utgave.
 

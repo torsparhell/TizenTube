@@ -65,6 +65,7 @@ async function diagnose(base, error) {
 let hjelper = null; // ett startforsøk per gang appen kjører, delt av alle som venter
 
 async function call(path, body, igjen) {
+    if (window.torTvTjeneste) return window.torTvTjeneste(path, body); // LG: se mods/webos/bro.js
     const failed = [];
     let old = null;
     for (const base of service ? [service] : SERVICE) {

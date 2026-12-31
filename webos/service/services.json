@@ -1,0 +1,5 @@
+{
+  "id": "com.tor.tizentube.service",
+  "description": "TorTube",
+  "services": [{ "name": "com.tor.tizentube.service", "description": "TorTube: PC-teksting og TV-adresse" }]
+}
