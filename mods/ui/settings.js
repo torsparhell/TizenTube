@@ -110,12 +110,19 @@ export default function modernUI(update, parameters) {
             menuId: 'tor-sync',
             menuHeader: {
                 title: 'Synk med annen TV',
-                subtitle: 'Velg På på begge TVene. Begge kan styre'
+                subtitle: /Web0S|webOS\.TV/.test(navigator.userAgent) ? 'Denne TVen følger en Samsung-TV' : 'Velg På på begge TVene. Begge kan styre'
             },
             options: [
                 ['Av', 'off'],
-                ['På (begge TVene styrer)', 'on']
+                [/Web0S|webOS\.TV/.test(navigator.userAgent) ? 'På (følger den andre)' : 'På (begge TVene styrer)', 'on']
             ].map(([name, value]) => ({ name, key: 'torSync', value }))
+        },
+        {
+            name: 'Synk på nytt',
+            subtitle: /Web0S|webOS\.TV/.test(navigator.userAgent) ? 'Hent stedet fra den andre TVen' : 'Den andre TVen følger denne',
+            icon: 'SETTINGS',
+            value: null,
+            action: { customAction: { action: 'TOR_RESYNC' } }
         },
         {
             name: 'Rett undertekster på PC-en',
