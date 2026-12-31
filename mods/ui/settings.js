@@ -110,12 +110,11 @@ export default function modernUI(update, parameters) {
             menuId: 'tor-sync',
             menuHeader: {
                 title: 'Synk med annen TV',
-                subtitle: 'Velg Leder på én TV og Følg på den andre'
+                subtitle: 'Velg På på begge TVene. Begge kan styre'
             },
             options: [
                 ['Av', 'off'],
-                ['Leder (denne styrer)', 'leader'],
-                ['Følg lederen', 'follow']
+                ['På (begge TVene styrer)', 'on']
             ].map(([name, value]) => ({ name, key: 'torSync', value }))
         },
         {

@@ -14,7 +14,7 @@ export const KODER = {
     7: 'Mistet den andre TVen, prøver igjen',
     8: 'Fant ikke den andre TVen',
     9: 'TVen støtter ikke direkte kobling',
-    10: 'Den andre TVen er også leder',
+    10: 'Den andre TVen er også leder', // brukes ikke etter 1.31
     11: 'Synk virker ikke akkurat nå',
     12: 'TV-hjelpeprogrammet er en gammel utgave. Slå TVen helt av og på',
     19: 'Ukjent feil'

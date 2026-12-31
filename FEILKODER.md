@@ -13,7 +13,7 @@ TVen viser ett tall, for eksempel «Feil 1224»: de tre første sifrene er utgav
 | 7 | Synk: mistet den andre TVen |
 | 8 | Synk: fant ikke den andre TVen |
 | 9 | Synk: TVen støtter ikke direkte kobling |
-| 10 | Synk: den andre TVen er også leder |
+| 10 | Synk: den andre TVen er også leder (brukes ikke etter 1.31) |
 | 11 | Synk: virker ikke akkurat nå (annen feil, f.eks. reléet) |
 | 12 | TV-hjelpeprogrammet er en gammel utgave (svarer 404) |
 | 19 | Ukjent feil |
